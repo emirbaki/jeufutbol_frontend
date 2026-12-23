@@ -14,6 +14,14 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Server, // Terms of service page
   },
   {
+    path: 'about',
+    renderMode: RenderMode.Server, // About page
+  },
+  {
+    path: 'integrations',
+    renderMode: RenderMode.Server, // Integrations page
+  },
+  {
     path: 'slot101',
     renderMode: RenderMode.Server, // Public page of the game
   },
