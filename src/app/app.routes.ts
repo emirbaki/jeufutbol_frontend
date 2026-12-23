@@ -16,6 +16,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/terms-of-service/terms-of-service.component').then(m => m.TermsOfServiceComponent)
   },
   {
+    path: 'slot101',
+    loadComponent: () => import('./pages/slot101/slot101.component').then(m => m.Slot101Component)
+  },
+  {
     path: 'about',
     loadComponent: () => import('./pages/about/about.component').then(m => m.AboutComponent)
   },

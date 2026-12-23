@@ -1,0 +1,96 @@
+@font-face {
+  font-family: 'Jersey 15';
+  src: url('/assets/slot101/jersey15.woff2') format('woff2');
+  font-display: swap;
+}
+
+.page {
+  --felt: #1b6a42;
+  --felt-dark: #134d31;
+  --wood: #4a2814;
+  --wood-line: #e3a75f;
+  --ivory: #f2e6cf;
+  --ink: #1e1216;
+  --red: #ee4d41;
+  background: var(--ivory);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color-scheme: light;
+}
+
+.wrap { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
+section.wrap { padding-block: 4.5rem; }
+section[id] { scroll-margin-top: 5rem; }
+
+h1, h2, h3, .brand, .play { font-family: 'Jersey 15', ui-monospace, monospace; font-weight: 400; line-height: 1.05; }
+h1 { font-size: clamp(2.75rem, 5.4vw, 4.5rem); text-wrap: balance; margin-bottom: 1.25rem; }
+h2 { font-size: clamp(2.1rem, 3.6vw, 3rem); margin-bottom: 0.75rem; text-wrap: balance; }
+h3 { font-size: 1.6rem; margin: 1.5rem 0 0.35rem; }
+p { max-width: 62ch; }
+p + p { margin-top: 0.75rem; }
+.lead { font-size: 1.2rem; }
+
+.bar { position: sticky; top: 0; z-index: 20; background: var(--wood); border-bottom: 4px solid var(--wood-line); color: var(--ivory); }
+.bar-row { display: flex; align-items: center; gap: 1.5rem; padding-block: 0.6rem; }
+.brand { display: flex; align-items: center; gap: 0.6rem; font-size: 1.9rem; }
+.brand img { image-rendering: pixelated; border: 2px solid var(--ink); }
+.bar nav { display: flex; gap: 1.5rem; margin-inline-start: auto; }
+.bar nav a:hover, .foot a:hover { text-decoration: underline; text-underline-offset: 0.3em; }
+
+.play {
+  display: inline-block;
+  background: var(--red);
+  color: #fff;
+  font-size: 1.75rem;
+  padding: 0.7rem 1.6rem;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 -6px 0 #97231f;
+  margin-top: 1.5rem;
+}
+.play:hover { filter: brightness(1.08); }
+.play:active { box-shadow: inset 0 6px 0 #97231f; }
+.play.small { font-size: 1.35rem; padding: 0.3rem 1.1rem 0.4rem; margin: 0; box-shadow: inset 0 -4px 0 #97231f; }
+a:focus-visible { outline: 3px solid var(--wood-line); outline-offset: 3px; }
+.note { font-size: 0.95rem; margin-top: 1rem; }
+
+.shot { display: block; width: 100%; height: auto; border: 4px solid var(--ink); outline: 4px solid var(--wood-line); }
+.hero { display: grid; grid-template-columns: 0.8fr 1fr; gap: 3.5rem; align-items: center; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; margin-top: 2rem; }
+.split h3:first-child { margin-top: 0; }
+
+.wood { background: var(--wood); color: var(--ivory); border-block: 4px solid var(--wood-line); }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; padding-block: 2.75rem; }
+.three h2 { font-size: 2rem; }
+
+.felt { background: var(--felt); color: #fff; border-block: 4px solid var(--felt-dark); }
+.felt .split { margin-top: 0; padding-block: 4.5rem; }
+.felt ul { list-style: square; padding-inline-start: 1.3rem; margin-block: 1rem; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 3rem; margin-block: 1.5rem; }
+
+.scroll { overflow-x: auto; margin-block: 0.75rem 1.25rem; }
+table { border-collapse: collapse; width: 100%; max-width: 46rem; background: #fff8e8; border: 3px solid var(--ink); }
+th, td { text-align: start; padding: 0.55rem 1rem; border-bottom: 1px solid #c9b48f; }
+th { background: var(--felt); color: #fff; }
+
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.75rem 2rem; margin-block: 2rem 3rem; }
+.cards li { display: flex; gap: 1rem; align-items: flex-start; }
+.cards img { width: 72px; height: 104px; flex: none; image-rendering: pixelated; }
+.cards h3 { margin-top: 0; }
+.cards p { line-height: 1.45; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; }
+figcaption { margin-top: 0.9rem; }
+
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2rem; padding-block: 2rem; }
+.foot nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+
+@media (max-width: 860px) {
+  .hero, .split, .three, .pair, .grid { grid-template-columns: 1fr; }
+  .hero, .split { gap: 2rem; }
+  .cards { grid-template-columns: 1fr 1fr; }
+  .bar nav { display: none; }
+  .play.small { margin-inline-start: auto; }
+  section.wrap, .felt .split { padding-block: 3rem; }
+}
+@media (max-width: 560px) { .cards { grid-template-columns: 1fr; } }

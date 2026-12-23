@@ -1,0 +1,214 @@
+<div class="page" lang="tr">
+  <header class="bar">
+    <div class="wrap bar-row">
+      <a routerLink="/slot101" class="brand">
+        <img src="assets/slot101/icon.png" alt="" width="44" height="44" />
+        <span>Slot101</span>
+      </a>
+      <nav aria-label="Sayfa bölümleri">
+        <a routerLink="/slot101" fragment="kurallar">Kurallar</a>
+        <a routerLink="/slot101" fragment="slot">Slot</a>
+        <a routerLink="/slot101" fragment="kartlar">Kartlar</a>
+        <a routerLink="/slot101" fragment="sorular">Sorular</a>
+      </nav>
+      <a class="play small" [href]="playUrl">Oyna</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <div>
+        <h1>101 okey masasına slot makinesi geldi</h1>
+        <p class="lead">
+          Kuralları biliyorsun: per diz, elini aç, okeyle bitir. Slot101 bu masaya bir slot makinesi ve 18 sürpriz kart
+          ekler. Tarayıcıda açılır, indirme gerekmez.
+        </p>
+        <a class="play" [href]="playUrl">Tarayıcıda oyna</a>
+        <p class="note">18 yaş ve üzeri içindir. Gerçek para ile bahis ve para ödülü yoktur.</p>
+      </div>
+      <img class="shot" src="assets/slot101/slot.webp" width="1434" height="660"
+        alt="Slot101 masası: ortada açılmış perler, sağda dönen slot makinesi" />
+    </section>
+
+    <section class="wood">
+      <div class="wrap three">
+        <div>
+          <h2>Online masa</h2>
+          <p>Hızlı maçla açık bir masaya otur. Masada boş yer kalırsa o koltuğa bir bot oturur.</p>
+        </div>
+        <div>
+          <h2>Arkadaş masası</h2>
+          <p>Masa kur, 6 haneli kodu arkadaşına gönder. Arkadaşın kodu lobide girer ve yanına oturur.</p>
+        </div>
+        <div>
+          <h2>Botlara karşı</h2>
+          <p>Kuralları denemek için üç bota karşı oyna. Sıra beklemezsin, istediğin zaman çıkarsın.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="kurallar" class="wrap">
+      <h2>101 okey nasıl oynanır</h2>
+      <p class="lead">Dört oyuncu ve 106 taş vardır. El sonunda en düşük puanı olan kazanır.</p>
+      <div class="split">
+        <img class="shot" src="assets/slot101/table.webp" width="1434" height="660" loading="lazy"
+          alt="Üç oyuncunun açtığı perler ve oyuncunun ıstakası" />
+        <div>
+          <h3>Dağıtım ve sıra</h3>
+          <p>
+            Başlayan oyuncu 22 taş alır, diğerleri 21 taş alır. Ortada 20 taş kalır. Sıra sana gelince ortadan bir taş
+            çeker ya da yanındaki oyuncunun attığı taşı alırsın. Sıranı bir taş atarak bitirirsin.
+          </p>
+          <h3>Per ve çift</h3>
+          <p>
+            Per, aynı renkten ardışık en az üç taş ya da farklı renklerden aynı sayılı üç veya dört taştır. Çift, iki
+            aynı taştır. Okey her taşın yerine geçer.
+          </p>
+        </div>
+      </div>
+      <div class="grid">
+        <article>
+          <h3>El açma</h3>
+          <p>
+            Perlerinin toplamı en az 101 olunca elini açarsın. İkinci yol en az 5 çifttir. Çiftten açan oyuncu masaya
+            yalnız çift koyar.
+          </p>
+        </article>
+        <article>
+          <h3>Taş işleme</h3>
+          <p>
+            Elini açtıktan sonra masadaki her pere uygun taşı ekleyebilirsin. Rakibin peri de olur. Çiftlere taş
+            işlenmez.
+          </p>
+        </article>
+        <article>
+          <h3>Okeyi alma</h3>
+          <p>
+            Masadaki perde okey, gerçek bir taşın yerini tutuyorsa o taşı koyar ve okeyi alırsın. Okeyi kaptıran perin
+            sahibi 101 ceza yer.
+          </p>
+        </article>
+        <article>
+          <h3>Yandan taş alma</h3>
+          <p>
+            Aldığın taşı aynı tur açarken ya da işlerken kullanman gerekir. Kullanmazsan 101 ceza yersin ve taş yerine
+            döner.
+          </p>
+        </article>
+      </div>
+
+      <h3>Puanlar</h3>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th scope="col">Durum</th><th scope="col">Yazılan puan</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Eli bitiren</td><td>-101</td></tr>
+            <tr><td>Elden bitiren (daha önce hiç açmadan)</td><td>-202</td></tr>
+            <tr><td>Elini hiç açamayan</td><td>+202</td></tr>
+            <tr><td>Perden açan</td><td>Elinde kalan taşların toplamı</td></tr>
+            <tr><td>Çiftten açan</td><td>Elinde kalan taşların toplamının 2 katı</td></tr>
+            <tr><td>Elde kalan okey</td><td>25</td></tr>
+            <tr><td>İşler taşı yere atmak</td><td>+101 ceza</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Çiftten bitirmek, elden bitirmek ve okey atarak bitirmek rakiplerin puanını ikiye katlar. Her biri ayrı çarpan
+        verir.
+      </p>
+    </section>
+
+    <section id="slot" class="felt">
+      <div class="wrap split">
+        <div>
+          <h2>Slot makinesi ne yapar</h2>
+          <p>
+            Sıra sendeyken makineyi çevirirsin. Bedava hakların birikir, hakkın yoksa turda en çok 2 kez jetonla
+            çevirirsin. İki aynı sembol küçük, üç aynı sembol büyük etki verir. Sonuç eli doğrudan değiştirir.
+          </p>
+          <ul>
+            <li>Rakibinden taş çalabilirsin.</li>
+            <li>Bir sürpriz kart kazanabilirsin.</li>
+            <li>Elini açmak için gereken puan düşebilir.</li>
+            <li>Kuru kafa gelirse ceza yersin.</li>
+          </ul>
+          <p>Çevirmek zorunda değilsin. Elin iyiyse makineyi boş bırakmak da bir karardır.</p>
+        </div>
+        <img class="shot" src="assets/slot101/teaman.webp" width="1434" height="660" loading="lazy"
+          alt="Sigorta kartı: çaycı gelen cezayı tekmeliyor" />
+      </div>
+    </section>
+
+    <section id="kartlar" class="wrap">
+      <h2>18 sürpriz kart</h2>
+      <p class="lead">Kartları slottan kazanırsın. Son dört kart yalnız eşli masada çıkar.</p>
+      <ul class="cards">
+        @for (card of cards; track card.art) {
+          <li>
+            <img [src]="'assets/slot101/cards/card_' + card.art + '.png'" alt="" loading="lazy" />
+            <div>
+              <h3>{{ card.name }}</h3>
+              <p>{{ card.text }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+      <div class="pair">
+        <figure>
+          <img class="shot" src="assets/slot101/mirror.webp" width="1434" height="660" loading="lazy" alt="Ayna kartı, kilidi rakibe geri yolluyor" />
+          <figcaption>Ayna, Kilit kartını atana geri yollar.</figcaption>
+        </figure>
+        <figure>
+          <img class="shot" src="assets/slot101/limit.webp" width="1434" height="660" loading="lazy" alt="Limit Kır kartı 101 tabelasını kırıyor" />
+          <figcaption>Limit Kır, açma sınırını 101 puandan 81 puana indirir.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="felt">
+      <div class="wrap split">
+        <img class="shot" src="assets/slot101/partners.webp" width="1434" height="660" loading="lazy" alt="Eşli 101 masası" />
+        <div>
+          <h2>Eşli 101</h2>
+          <p>
+            Karşında oturan oyuncu eşindir. Yanlardaki iki oyuncu diğer takımdır. Herkes kendi puanını yazar, takımın
+            puanı iki oyuncunun toplamıdır.
+          </p>
+          <p>Eli bitiren oyuncunun eşi taban puanı almaz, yalnız kendi cezaları kalır.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="sorular" class="wrap faq">
+      <h2>Sık sorulanlar</h2>
+      <h3>Slot101 ücretli mi?</h3>
+      <p>Oyun ücretsizdir. Yeni hesap 1.500 jetonla başlar ve her gün giriş hediyesi alır.</p>
+      <h3>Para kazanabilir miyim?</h3>
+      <p>
+        Hayır. Jetonlar yalnız oyun içinde geçer. Paraya, ödüle ya da başka bir şeye çevrilemez ve başka oyuncuya
+        aktarılamaz.
+      </p>
+      <h3>Hesap açmam gerekir mi?</h3>
+      <p>Hayır. Misafir olarak oynarsın. İlerlemeni saklamak istersen hesabını Google ile kaydedersin.</p>
+      <h3>Telefonda çalışır mı?</h3>
+      <p>Evet. Telefonun tarayıcısında aç ve telefonu yan çevir. Sayfayı ana ekranına da ekleyebilirsin.</p>
+      <h3>İngilizce var mı?</h3>
+      <p>Evet. Menüdeki Ayarlar ekranında dili değiştirirsin.</p>
+      <a class="play" [href]="playUrl">Tarayıcıda oyna</a>
+    </section>
+  </main>
+
+  <footer class="wood">
+    <div class="wrap foot">
+      <p>Slot101, Jeufutbol ekibinin oyunudur.</p>
+      <nav aria-label="Alt bağlantılar">
+        <a href="https://slot101.jeufutbol.com.tr/privacy.html">Gizlilik Politikası</a>
+        <a href="https://slot101.jeufutbol.com.tr/kvkk.html">KVKK</a>
+        <a href="https://slot101.jeufutbol.com.tr/support.html">Destek ve iletişim</a>
+        <a routerLink="/">Jeufutbol ana sayfa</a>
+      </nav>
+    </div>
+  </footer>
+</div>

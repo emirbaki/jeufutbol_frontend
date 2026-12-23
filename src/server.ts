@@ -11,7 +11,17 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const assetsFolder = join(browserDistFolder, 'assets');
 
 const app = express();
-const angularApp = new AngularNodeAppEngine();
+// Traefik adds these headers. Without this list Angular drops to an empty client-only page.
+// The host stays safe: angular.json "allowedHosts" checks it.
+const angularApp = new AngularNodeAppEngine({
+  trustProxyHeaders: [
+    'x-forwarded-for',
+    'x-forwarded-host',
+    'x-forwarded-port',
+    'x-forwarded-proto',
+    'x-forwarded-server',
+  ],
+});
 
 /**
  * Serve assets with short cache + revalidation (icons, images that may change)

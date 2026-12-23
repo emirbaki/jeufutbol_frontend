@@ -14,6 +14,10 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Server, // Terms of service page
   },
   {
+    path: 'slot101',
+    renderMode: RenderMode.Server, // Public page of the game
+  },
+  {
     path: 'auth/**',
     renderMode: RenderMode.Server, // Auth pages (login, register, etc.)
   },
