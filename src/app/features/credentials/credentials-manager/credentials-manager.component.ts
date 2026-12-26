@@ -15,6 +15,8 @@ interface Credential {
   accountImage?: string;
   isActive: boolean;
   tokenExpiresAt?: Date;
+  /** Set when the backend cannot refresh the token. */
+  reauthRequiredAt?: Date | null;
   workspaceId?: string | null;
   createdAt: Date;
 }
@@ -83,16 +85,19 @@ interface WorkspaceGroup {
                       [alt]="credential.accountName"
                       class="w-14 h-14 rounded-full border-2 border-white dark:border-neutral-800 shadow-sm">
                   }
-                  <div class="absolute -bottom-1 -right-1 bg-green-500 w-4 h-4 rounded-full border-2 border-white dark:border-neutral-900" title="Active"></div>
+                  <div
+                    class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white dark:border-neutral-900"
+                    [class]="credential.reauthRequiredAt ? 'bg-red-500' : 'bg-green-500'"
+                    [title]="credential.reauthRequiredAt ? 'Reconnect needed' : 'Active'"></div>
                 </div>
                 <div>
                   <h4 class="font-bold text-lg text-gray-900 dark:text-white">{{ credential.name }}</h4>
                   <p class="text-sm text-gray-500 dark:text-gray-400 font-medium">@{{ credential.accountName }}</p>
                   <div class="flex flex-wrap gap-2 mt-2">
                     <span class="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-neutral-800 text-xs font-medium text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-neutral-700 uppercase tracking-wide">{{ credential.platform }}</span>
-                    @if(credential.tokenExpiresAt){
-                      <span class="px-2 py-0.5 rounded-md bg-yellow-50 dark:bg-yellow-900/20 text-xs font-medium text-yellow-700 dark:text-yellow-400 border border-yellow-100 dark:border-yellow-900/30">
-                        Expires: {{ credential.tokenExpiresAt | date:'medium' }}
+                    @if(credential.reauthRequiredAt){
+                      <span class="px-2 py-0.5 rounded-md bg-red-50 dark:bg-red-900/20 text-xs font-medium text-red-700 dark:text-red-400 border border-red-100 dark:border-red-900/30">
+                        Reconnect needed
                       </span>
                     }
                   </div>
@@ -135,14 +140,19 @@ interface WorkspaceGroup {
               </div>
             </div>
 
-            <!-- Expiry Warning -->
-            @if(isExpiringSoon(credential)){
-              <div class="mt-4 p-4 bg-yellow-50 dark:bg-yellow-900/10 border border-yellow-200 dark:border-yellow-800 rounded-xl flex items-start gap-3">
-                <span class="text-xl">⚠️</span>
+            <!-- The backend refreshes healthy tokens, so only a broken account needs the user. -->
+            @if(credential.reauthRequiredAt){
+              <div role="alert" class="mt-4 p-4 bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 rounded-xl flex items-center justify-between flex-wrap gap-3">
                 <div>
-                  <h5 class="text-sm font-bold text-yellow-800 dark:text-yellow-200">Token Expiring Soon</h5>
-                  <p class="text-sm text-yellow-700 dark:text-yellow-300 mt-0.5">Please reconnect this account to ensure uninterrupted service.</p>
+                  <h5 class="text-sm font-bold text-red-800 dark:text-red-200">Reconnect needed</h5>
+                  <p class="text-sm text-red-700 dark:text-red-300 mt-0.5">Posts to this account fail until you connect it again. Sign in with the same account.</p>
                 </div>
+                <button
+                  (click)="reconnect(credential)"
+                  [disabled]="connecting"
+                  class="px-4 py-2 text-sm font-medium bg-red-600 hover:bg-red-700 text-white rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                  Reconnect
+                </button>
               </div>
             }
           </div>
@@ -213,18 +223,18 @@ export class CredentialManagerComponent implements OnInit {
     await this.loadCredentials();
   }
 
-  async connectPlatform(platform: any) {
+  async connectPlatform(platform: any, workspaceId = this.workspaceContext.active()?.id) {
     this.connecting = true;
     try {
       await this.credentialsService.connectPlatform(
         platform.value,
         platform.name,
-        this.workspaceContext.active()?.id,
+        workspaceId,
       );
       console.log('CredentialManagerComponent: connectPlatform completed');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Connection error:', error);
-      this.toast.error('Failed to connect account');
+      this.toast.error(error?.message || 'Failed to connect account');
     } finally {
       this.connecting = false;
     }
@@ -250,11 +260,10 @@ export class CredentialManagerComponent implements OnInit {
     await this.loadCredentials();
   }
 
-  isExpiringSoon(credential: Credential): boolean {
-    if (!credential.tokenExpiresAt) return false;
-
-    const daysUntilExpiry = (new Date(credential.tokenExpiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24);
-    return daysUntilExpiry < 7;
+  /** The backend updates the current row when the same account connects again. */
+  async reconnect(credential: Credential) {
+    const platform = this.availablePlatforms.find((p) => p.value === credential.platform);
+    if (platform) await this.connectPlatform(platform, credential.workspaceId ?? undefined);
   }
 
   /**
@@ -280,7 +289,7 @@ export class CredentialManagerComponent implements OnInit {
       this.toast.success('Token refreshed successfully!');
     } catch (error: any) {
       console.error('Error refreshing token:', error);
-      this.toast.error(`Failed to refresh token: ${error.message || 'Unknown error'}`);
+      this.toast.error(`Failed to refresh token: ${error?.error?.message || error.message || 'Unknown error'}`);
     } finally {
       const updated = new Set(this.refreshingIds());
       updated.delete(credential.id);
