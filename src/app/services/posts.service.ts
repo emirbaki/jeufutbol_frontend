@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Apollo, gql, QueryRef, } from 'apollo-angular';
+import { Apollo, gql } from 'apollo-angular';
 import { filter, firstValueFrom, map, Observable } from 'rxjs';
 import { WorkspaceContextService } from '../core/services/workspace-context.service';
 import { HttpClient } from '@angular/common/http';
@@ -404,8 +404,6 @@ export interface PublishedPost {
   providedIn: 'root'
 })
 export class PostsService {
-  private postsQueryRef: QueryRef<{ getUserPosts: Post[] }> | null = null;
-  private currentWatchVariables: { limit: number, offset: number } | null = null;
   private apiUrl = `${(env as any).api_url}/upload/multiple`;
 
   constructor(
@@ -419,74 +417,9 @@ export class PostsService {
       this.apollo.mutate<{ createPost: Post }>({
         mutation: CREATE_POST,
         variables: { input },
-        refetchQueries: [{
-          query: GET_USER_POSTS,
-          variables: { limit: 100 }
-        }],
-        update: (cache, { data }) => {
-          if (!data?.createPost) return;
-
-          // Read existing posts from cache
-          const existingPosts = cache.readQuery<{ getUserPosts: Post[] }>({
-            query: GET_USER_POSTS,
-            variables: { limit: 100 }
-          });
-
-          if (existingPosts) {
-            // Write updated posts to cache
-            cache.writeQuery({
-              query: GET_USER_POSTS,
-              variables: { limit: 100 },
-              data: {
-                getUserPosts: [data.createPost, ...existingPosts.getUserPosts]
-              }
-            });
-          }
-        },
       })
     );
     return result.data!.createPost;
-  }
-
-  watchPosts(limit = 50, offset = 0): Observable<Post[]> {
-    // Create or reuse the query reference
-    const shouldRecreate = !this.postsQueryRef || 
-                           !this.currentWatchVariables || 
-                           this.currentWatchVariables.limit !== limit || 
-                           this.currentWatchVariables.offset !== offset;
-
-    if (shouldRecreate) {
-      this.currentWatchVariables = { limit, offset };
-      this.postsQueryRef = this.apollo.watchQuery<{ getUserPosts: Post[] }>({
-        query: GET_USER_POSTS,
-        variables: { limit, offset },
-        fetchPolicy: 'cache-and-network', // Get cached data first, then fetch from network
-      });
-    }
-
-    // Return the observable that emits posts
-    return this.postsQueryRef!.valueChanges.pipe(
-      map(result => result.data.getUserPosts)
-    );
-  }
-
-  async loadMorePosts(offset: number, limit: number): Promise<Post[]> {
-    if (!this.postsQueryRef) return [];
-
-    const result = await this.postsQueryRef.fetchMore({
-      variables: {
-        offset,
-        limit
-      },
-      updateQuery: (prev, { fetchMoreResult }) => {
-        if (!fetchMoreResult) return prev;
-        return {
-          getUserPosts: [...prev.getUserPosts, ...fetchMoreResult.getUserPosts]
-        };
-      }
-    });
-
-    return result.data.getUserPosts;
   }
 
   async getUserPosts(limit = 50, offset = 0): Promise<Post[]> {
@@ -541,25 +474,10 @@ export class PostsService {
     const result = await firstValueFrom(
       this.apollo.mutate<{ publishedPost: Post }>({
         mutation: PUBLISH_POST,
-        variables: { postId },
-        refetchQueries: [
-          {
-            query: GET_USER_POSTS,
-            variables: { limit: 100 }
-          }
-        ]
+        variables: { postId }
       })
     );
     return result.data!.publishedPost;
-  }
-
-  /**
-   * Manually refetch posts
-   */
-  async refetchPosts(): Promise<void> {
-    if (this.postsQueryRef) {
-      await this.postsQueryRef.refetch();
-    }
   }
 
   /**
@@ -576,13 +494,7 @@ export class PostsService {
     const result = await firstValueFrom(
       this.apollo.mutate<{ retryPublishPost: Post }>({
         mutation: RETRY_PUBLISH_POST,
-        variables: { postId },
-        refetchQueries: [
-          {
-            query: GET_USER_POSTS,
-            variables: { limit: 100 }
-          }
-        ]
+        variables: { postId }
       })
     );
     return result.data!.retryPublishPost;
@@ -603,11 +515,7 @@ export class PostsService {
     const result = await firstValueFrom(
       this.apollo.mutate<{ updatePost: Post }>({
         mutation: UPDATE_POST,
-        variables: { postId, input },
-        refetchQueries: [{
-          query: GET_USER_POSTS,
-          variables: { limit: 100 }
-        }]
+        variables: { postId, input }
       })
     );
     return result.data!.updatePost;

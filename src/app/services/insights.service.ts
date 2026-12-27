@@ -70,17 +70,9 @@ export class InsightsService {
       this.apollo.query<{ getInsights: Insight[] }>({
         query: GET_INSIGHTS,
         variables: { limit },
-        fetchPolicy: 'cache-first'
+        fetchPolicy: 'network-only'
       })
     );
-
-    // Manually write to cache to trigger watchQuery updates
-    this.apollo.client.writeQuery({
-      query: GET_INSIGHTS,
-      variables: { limit },
-      data: { getInsights: result.data.getInsights }
-    });
-
     return result.data.getInsights;
   }
 

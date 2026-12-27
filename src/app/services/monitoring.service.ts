@@ -156,21 +156,12 @@ export class MonitoringService {
     private jobService: JobService
   ) { }
 
-  watchMonitoredProfiles(): Observable<MonitoredProfile[]> {
-    return this.apollo.watchQuery<{ getMonitoredProfiles: MonitoredProfile[] }>({
-      query: GET_MONITORED_PROFILES,
-      fetchPolicy: 'cache-and-network'
-    }).valueChanges.pipe(
-      map(result => result.data.getMonitoredProfiles)
-    );
-  }
-
   async getMonitoredProfiles(): Promise<MonitoredProfile[]> {
     const result = await firstValueFrom(
       this.apollo.query<{ getMonitoredProfiles: MonitoredProfile[] }>({
         query: GET_MONITORED_PROFILES,
-
-        // fetchPolicy: 'network-only' // Removed to allow SSR cache restoration
+        // The cached list still has removed profiles and old fetch times
+        fetchPolicy: 'network-only'
       })
     );
     return result.data.getMonitoredProfiles;
