@@ -154,15 +154,19 @@ export class AuthService {
     @Inject(PLATFORM_ID) private platformId: Object
   ) { }
 
-  // Save token safely
-  private saveToken(token: string) {
+  /** Starts a session with this token. */
+  saveToken(token: string) {
     if (isPlatformBrowser(this.platformId)) {
       localStorage.setItem(this.tokenKey, token);
       // A new login starts from the user's stored workspace, not from the last user's one
       WorkspaceContextService.clear();
-      // Set cookie for SSR
-      document.cookie = `token=${token}; Path=/; SameSite=Lax; Secure; Max-Age=${60 * 60 * 24 * 7}`; // 7 days
+      this.forgetCachedData();
     }
+  }
+
+  /** The next person on this browser must not see the data of the last one. */
+  private forgetCachedData() {
+    this.apollo.client.clearStore().catch((error) => console.error('Could not clear the cache:', error));
   }
 
   // ---------------------- LOGIN ----------------------
@@ -308,8 +312,9 @@ export class AuthService {
     if (isPlatformBrowser(this.platformId)) {
       localStorage.removeItem(this.tokenKey);
       WorkspaceContextService.clear();
-      // Remove cookie
+      // Older versions also kept the token in a cookie that nothing read
       document.cookie = `token=; Path=/; Max-Age=0`;
+      this.forgetCachedData();
     }
 
     const currentHost = window.location.hostname;
