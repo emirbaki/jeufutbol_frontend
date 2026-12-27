@@ -1,7 +1,6 @@
 import { Component, OnInit, signal, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { PostsService, Post } from '../../services/posts.service';
 import { MonitoringService, MonitoredProfile } from '../../services/monitoring.service';
 import { InsightsService } from '../../services/insights.service';
@@ -98,9 +97,9 @@ export class DashboardComponent implements OnInit {
     this.loading.set(true);
     try {
       const [posts, profiles, insights, credentials] = await Promise.all([
-        firstValueFrom(this.postsService.watchPosts(100)),
-        firstValueFrom(this.monitoringService.watchMonitoredProfiles()),
-        firstValueFrom(this.insightsService.watchInsights(20)),
+        this.postsService.getUserPosts(100),
+        this.monitoringService.getMonitoredProfiles(),
+        this.insightsService.getInsights(20),
         this.credentialsService.getCredentials()
       ]);
 

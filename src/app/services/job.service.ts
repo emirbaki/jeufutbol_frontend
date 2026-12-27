@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Apollo, gql } from 'apollo-angular';
-import { firstValueFrom, lastValueFrom, Observable, interval, of, throwError } from 'rxjs';
-import { switchMap, takeWhile, catchError, map } from 'rxjs/operators';
+import { firstValueFrom, lastValueFrom, Observable, interval, timer } from 'rxjs';
+import { exhaustMap, takeUntil, takeWhile, map } from 'rxjs/operators';
 
 export interface JobStatus {
     id: string;
@@ -12,6 +12,9 @@ export interface JobStatus {
     createdAt: string;
     finishedAt?: string;
 }
+
+/** An AI job can wait in the queue and then take some minutes. */
+const JOB_TIMEOUT_MS = 5 * 60 * 1000;
 
 export const GET_JOB_STATUS = gql`
   query GetJobStatus($jobId: String!) {
@@ -44,19 +47,21 @@ export class JobService {
         return result.data.jobStatus;
     }
 
-    // Polls for job completion
-    pollJob(jobId: string, intervalMs = 2000, timeoutMs = 60000): Observable<JobStatus> {
-        const startTime = Date.now();
+    /**
+     * Asks for the status until the job ends. exhaustMap waits for a slow answer.
+     * switchMap would cancel it at each tick, and the job would never end here.
+     */
+    pollJob(jobId: string, intervalMs = 2000, timeoutMs = JOB_TIMEOUT_MS): Observable<JobStatus> {
+        const timedOut = timer(timeoutMs).pipe(
+            map(() => {
+                throw new Error('The job takes longer than expected. Look at this page again later.');
+            })
+        );
 
         return interval(intervalMs).pipe(
-            switchMap(() => this.getJobStatus(jobId)),
-            map(status => {
-                if (Date.now() - startTime > timeoutMs) {
-                    throw new Error('Job polling timed out');
-                }
-                return status;
-            }),
-            takeWhile(status => status.status !== 'COMPLETED' && status.status !== 'FAILED', true)
+            exhaustMap(() => this.getJobStatus(jobId)),
+            takeWhile(status => status.status !== 'COMPLETED' && status.status !== 'FAILED', true),
+            takeUntil(timedOut)
         );
     }
 

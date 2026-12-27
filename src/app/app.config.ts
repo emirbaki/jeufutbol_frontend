@@ -1,4 +1,4 @@
-import { ApplicationConfig, inject, provideBrowserGlobalErrorListeners, provideZonelessChangeDetection, PLATFORM_ID, importProvidersFrom } from '@angular/core';
+import { ApplicationConfig, Injector, inject, provideBrowserGlobalErrorListeners, provideZonelessChangeDetection, PLATFORM_ID, importProvidersFrom } from '@angular/core';
 import { provideRouter, withViewTransitions, withInMemoryScrolling } from '@angular/router';
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 import { isPlatformBrowser } from '@angular/common';
@@ -19,6 +19,8 @@ import { Kind, OperationTypeNode } from 'graphql';
 
 // Project Imports
 import { routes } from './app.routes';
+import { AuthService } from './core/auth/auth.service';
+import { sessionExpiryLink } from './core/auth/session-expiry.link';
 import { authInterceptor } from './core/interceptors/auth.interceptors';
 import { tenantInterceptor } from './core/interceptors/tenant.interceptor';
 import { environment } from '../environments/environment.development';
@@ -44,6 +46,8 @@ export const appConfig: ApplicationConfig = {
     provideApollo(() => {
       const httpLink = inject(HttpLink);
       const platformId = inject(PLATFORM_ID);
+      // AuthService needs Apollo, so get it only when an error comes
+      const injector = inject(Injector);
 
       // 1. Prepare URLs
       const apiUrl = environment.api_url;
@@ -87,7 +91,11 @@ export const appConfig: ApplicationConfig = {
       });
 
       // 4. Combine Auth + HTTP
-      const httpLinkWithAuth = ApolloLink.from([authLink, http]);
+      const expiryLink = sessionExpiryLink(
+        () => injector.get(AuthService).isAuthenticated(),
+        () => injector.get(AuthService).logout(),
+      );
+      const httpLinkWithAuth = ApolloLink.from([expiryLink, authLink, http]);
 
       // 5. WebSocket Link (Browser Only!)
       // We must not try to connect to WebSockets during SSR (Server Side Rendering)

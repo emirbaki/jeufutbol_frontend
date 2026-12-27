@@ -5,6 +5,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SubscriptionService } from '../../services/subscription.service';
 import { ConfigService } from '../../core/services/config.service';
+import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   selector: 'app-landing-page',
@@ -21,6 +22,7 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
   private ctx: gsap.Context | undefined; // GSAP context for easy cleanup
   private subscriptionService = inject(SubscriptionService);
   private configService = inject(ConfigService);
+  private authService = inject(AuthService);
 
   billingCycle = signal<'monthly' | 'yearly'>('monthly');
   isCheckoutLoading = signal(false);
@@ -135,9 +137,7 @@ export class LandingPageComponent implements AfterViewInit, OnDestroy {
 
     const plan = this.billingCycle() === 'monthly' ? 'pro_monthly' : 'pro_yearly';
 
-    // Check if user is logged in by checking for auth token
-    const token = localStorage.getItem('auth_token');
-    if (!token) {
+    if (!this.authService.isAuthenticated()) {
       // Store intended plan and redirect to signup (new users start trial)
       localStorage.setItem('pending_checkout_plan', plan);
       this.router.navigate(['/auth/register'], {

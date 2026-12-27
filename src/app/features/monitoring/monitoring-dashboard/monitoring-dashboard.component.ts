@@ -195,7 +195,7 @@ export class MonitoringDashboardComponent implements OnInit, AfterViewInit, OnDe
   async loadProfiles() {
     this.loading.set(true);
     try {
-      let profiles = await firstValueFrom(this.monitoringService.watchMonitoredProfiles());
+      const profiles = await this.monitoringService.getMonitoredProfiles();
       this.profiles.set(profiles);
 
       if (this.viewMode() === 'timeline' && profiles.length > 0) {

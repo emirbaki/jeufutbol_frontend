@@ -313,7 +313,7 @@ export class PostsListComponent implements OnInit, OnDestroy {
 
     try {
       await this.postsService.retryPublishPost(post.id);
-      // Apollo refetches automatically
+      await this.reload();
     } catch (error) {
       console.error('Error retrying post:', error);
       alert('Failed to retry post');

@@ -2,6 +2,7 @@ import { Component, signal, OnInit, Inject, PLATFORM_ID, ChangeDetectionStrategy
 import { isPlatformBrowser, NgOptimizedImage } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
+import { handOffToken, takeHandedOffToken } from '../../../core/auth/login-handoff';
 import { AuthService } from '../../../core/auth/auth.service';
 import { SubscriptionService } from '../../../services/subscription.service';
 import { ConfigService } from '../../../core/services/config.service';
@@ -29,13 +30,12 @@ export class LoginComponent implements OnInit {
   ) { }
 
   ngOnInit() {
-    // Check for token in URL (used during cross-subdomain redirect)
-    const token = this.route.snapshot.queryParams['token'];
+    // The login page of the main domain sends the user here with a token
+    const token = isPlatformBrowser(this.platformId) ? takeHandedOffToken() : null;
     const pendingPlan = this.route.snapshot.queryParams['pending_plan'];
 
-    if (token && isPlatformBrowser(this.platformId)) {
-      // Save token to localStorage on the subdomain
-      localStorage.setItem('cokgizli_bir_anahtar', token);
+    if (token) {
+      this.authService.saveToken(token);
 
       // Save pending plan if present
       if (pendingPlan) {
@@ -111,15 +111,16 @@ export class LoginComponent implements OnInit {
 
         // If we are NOT already on the tenant subdomain
         if (currentHost !== expectedHost) {
-          const token = localStorage.getItem('cokgizli_bir_anahtar');
+          const handoff = handOffToken(this.authService.getToken()!);
 
           // Check for pending checkout to pass to subdomain
           const pendingPlan = localStorage.getItem('pending_checkout_plan');
-          let redirectUrl = `${protocol}//${expectedHost}${port}/auth/login?token=${token}`;
+          let redirectUrl = `${protocol}//${expectedHost}${port}/auth/login`;
 
           if (pendingPlan) {
-            redirectUrl += `&pending_plan=${pendingPlan}`;
+            redirectUrl += `?pending_plan=${encodeURIComponent(pendingPlan)}`;
           }
+          redirectUrl += handoff;
 
           // Redirect to subdomain with token and pending plan
           window.location.href = redirectUrl;

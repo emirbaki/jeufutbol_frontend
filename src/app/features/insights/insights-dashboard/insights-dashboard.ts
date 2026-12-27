@@ -1,4 +1,5 @@
-import { Component, effect, signal, computed, OnInit, AfterViewInit, Inject, PLATFORM_ID, ViewChildren, QueryList, ElementRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, DestroyRef, inject, effect, signal, computed, OnInit, AfterViewInit, Inject, PLATFORM_ID, ViewChildren, QueryList, ElementRef, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { InsightsService } from '../../../services/insights.service';
 import { Insight, InsightType } from '../../../models/insight.model';
@@ -75,6 +76,8 @@ export class InsightsDashboardComponent implements OnInit, AfterViewInit {
   unreadCount = computed(() => {
     return this.insights().filter(i => !i.isRead).length;
   });
+
+  private destroyRef = inject(DestroyRef);
 
   constructor(
     private insightsService: InsightsService,
@@ -174,7 +177,7 @@ export class InsightsDashboardComponent implements OnInit, AfterViewInit {
     this.loading.set(true);
 
     // Subscribe to watchInsights to get continuous updates
-    this.insightsService.watchInsights().subscribe({
+    this.insightsService.watchInsights().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data) => {
         this.insights.set(data);
         this.loading.set(false);
