@@ -20,37 +20,43 @@ export class CredentialsService {
   }
 
   async connectPlatform(platform: string, credentialName: string, workspaceId?: string): Promise<void> {
-    // Get OAuth URL. The backend uses the default workspace when workspaceId is empty.
-    const { authUrl } = await firstValueFrom(
-      this.http.post<{ authUrl: string; state: string }>(
-        `${this.apiUrl}/oauth/authorize-url`,
-        { platform, credentialName, workspaceId }
-      )
-    );
-
-    // Open OAuth window
+    // Open the window first. A browser blocks a window that opens after a request.
     const width = 600;
     const height = 700;
     const left = window.screen.width / 2 - width / 2;
     const top = window.screen.height / 2 - height / 2;
 
     const popup = window.open(
-      authUrl,
+      '',
       'OAuth Authorization',
       `width=${width},height=${height},left=${left},top=${top}`
     );
+    if (!popup) {
+      throw new Error('The browser blocked the window. Allow pop-ups for this site and try again.');
+    }
+
+    try {
+      // The backend uses the default workspace when workspaceId is empty.
+      const { authUrl } = await firstValueFrom(
+        this.http.post<{ authUrl: string; state: string }>(
+          `${this.apiUrl}/oauth/authorize-url`,
+          { platform, credentialName, workspaceId }
+        )
+      );
+      popup.location.href = authUrl;
+    } catch (error) {
+      popup.close();
+      throw error;
+    }
 
     return new Promise<void>((resolve, reject) => {
       const channel = new BroadcastChannel('oauth_channel');
 
       channel.onmessage = (event) => {
-        console.log('CredentialsService: Received broadcast message', event.data);
         if (event.data?.type === 'OAUTH_SUCCESS') {
-          console.log('CredentialsService: OAuth success message received');
           channel.close();
           this.ngZone.run(() => resolve());
         } else if (event.data?.type === 'OAUTH_ERROR') {
-          console.error('CredentialsService: OAuth error message received', event.data.error);
           channel.close();
           this.ngZone.run(() => reject(new Error(event.data.error)));
         }
@@ -58,7 +64,7 @@ export class CredentialsService {
 
       // Check if popup was closed manually
       const checkClosed = setInterval(() => {
-        if (popup?.closed) {
+        if (popup.closed) {
           clearInterval(checkClosed);
           // If closed without success message, we can consider it a cancellation or just resolve
           // resolving here so the loading state clears

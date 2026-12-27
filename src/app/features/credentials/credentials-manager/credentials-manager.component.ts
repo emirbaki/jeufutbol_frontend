@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, computed, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, signal, computed, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CredentialsService } from '../../../services/credentials.service';
@@ -167,6 +167,7 @@ interface WorkspaceGroup {
 export class CredentialManagerComponent implements OnInit {
   private toast = inject(ToastService);
   private workspaceService = inject(WorkspaceService);
+  private destroyRef = inject(DestroyRef);
   credentials = signal<Credential[]>([]);
   workspaceContext = inject(WorkspaceContextService);
   workspaces = computed(() => this.workspaceContext.workspaces());
@@ -195,19 +196,16 @@ export class CredentialManagerComponent implements OnInit {
 
     // Listen to OAuth completion via BroadcastChannel
     const channel = new BroadcastChannel('oauth_channel');
+    this.destroyRef.onDestroy(() => channel.close());
     channel.onmessage = async (event) => {
       if (event.data?.type === 'OAUTH_SUCCESS') {
-        console.log('CredentialManagerComponent: OAuth success detected, refreshing credentials...');
         await this.loadCredentials();
       }
     };
   }
 
   async loadCredentials() {
-    console.log('CredentialManagerComponent: Loading credentials...');
-    let credentials = await this.credentialsService.getCredentials();
-    console.log('CredentialManagerComponent: Loaded credentials:', credentials);
-    this.credentials.set(credentials);
+    this.credentials.set(await this.credentialsService.getCredentials());
   }
 
   async moveCredential(credential: Credential, workspaceId: string) {
@@ -231,7 +229,6 @@ export class CredentialManagerComponent implements OnInit {
         platform.name,
         workspaceId,
       );
-      console.log('CredentialManagerComponent: connectPlatform completed');
     } catch (error: any) {
       console.error('Connection error:', error);
       this.toast.error(error?.message || 'Failed to connect account');
