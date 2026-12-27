@@ -127,6 +127,8 @@ export class AiChatComponent implements OnInit, OnDestroy {
     thinkingContent = signal('');
     currentStep = signal('');
     private streamSubscription: Subscription | null = null;
+    /** Changes with each question and each session change. An answer with an old number is not for this view. */
+    private streamSeq = 0;
 
     // Multi-session signals
     sessions = signal<ChatSession[]>([]);
@@ -260,6 +262,7 @@ export class AiChatComponent implements OnInit, OnDestroy {
             return;
         }
 
+        this.stopStream();
         this.currentSessionId.set(sessionId);
 
         if (updateUrl) {
@@ -282,6 +285,9 @@ export class AiChatComponent implements OnInit, OnDestroy {
                 })
             );
 
+            // The user opened another session while this one loaded
+            if (this.currentSessionId() !== sessionId) return;
+
             const history = result.data.getChatSessionHistory.map(msg => ({
                 role: msg.role,
                 content: msg.content,
@@ -298,11 +304,12 @@ export class AiChatComponent implements OnInit, OnDestroy {
         } catch (error) {
             console.error('Error loading history:', error);
         } finally {
-            this.isLoading.set(false);
+            if (this.currentSessionId() === sessionId) this.isLoading.set(false);
         }
     }
 
     async createNewSession() {
+        this.stopStream();
         this.currentSessionId.set(null);
         this.messages.set([]);
 
@@ -429,6 +436,7 @@ export class AiChatComponent implements OnInit, OnDestroy {
         });
 
         this.currentMessage.set('');
+        const seq = ++this.streamSeq;
         this.isLoading.set(true);
         this.isStreaming.set(true);
         this.streamingContent.set('');
@@ -437,7 +445,6 @@ export class AiChatComponent implements OnInit, OnDestroy {
 
         try {
             // Start the streaming chat
-            console.log('Starting chat stream mutation...');
             const result = await firstValueFrom(
                 this.apollo.mutate<{ startChatStream: { sessionId: string; status: string } }>({
                     mutation: START_CHAT_STREAM,
@@ -449,7 +456,12 @@ export class AiChatComponent implements OnInit, OnDestroy {
                     }
                 })
             );
-            console.log('Chat stream mutation result:', result);
+
+            if (seq !== this.streamSeq) {
+                // The server saves the answer in its session. Show a new session in the list.
+                this.loadSessions();
+                return;
+            }
 
             if (result.data?.startChatStream) {
                 const sessionId = result.data.startChatStream.sessionId;
@@ -467,7 +479,6 @@ export class AiChatComponent implements OnInit, OnDestroy {
                 }
 
                 // Subscribe to the chat stream
-                console.log('Subscribing to chat stream for session:', sessionId);
                 this.streamSubscription = this.apollo.subscribe<{
                     chatStream: {
                         sessionId: string;
@@ -480,7 +491,6 @@ export class AiChatComponent implements OnInit, OnDestroy {
                     variables: { sessionId }
                 }).subscribe({
                     next: (response) => {
-                        console.log('Stream event received:', response);
                         const event = response.data?.chatStream;
                         if (!event) return;
 
@@ -497,10 +507,8 @@ export class AiChatComponent implements OnInit, OnDestroy {
                                 }
                                 break;
                             case 'UPDATE':
-                                console.log('Update event - setting step to:', event.node);
                                 if (event.node) {
                                     this.currentStep.set(event.node);
-                                    console.log('currentStep is now:', this.currentStep());
                                 }
                                 break;
                             case 'DONE':
@@ -522,6 +530,7 @@ export class AiChatComponent implements OnInit, OnDestroy {
             }
         } catch (error) {
             console.error('Chat error:', error);
+            if (seq !== this.streamSeq) return;
             this.addMessage({
                 role: 'assistant',
                 content: 'Sorry, I encountered an error processing your request.',
@@ -532,13 +541,19 @@ export class AiChatComponent implements OnInit, OnDestroy {
         }
     }
 
-    private finalizeStreamingMessage(content: string) {
-        // Unsubscribe from the stream
-        if (this.streamSubscription) {
-            this.streamSubscription.unsubscribe();
-            this.streamSubscription = null;
-        }
+    /** Leaves the running answer. The server still saves it in the history of its session. */
+    private stopStream() {
+        this.streamSeq++;
+        this.streamSubscription?.unsubscribe();
+        this.streamSubscription = null;
+        this.isLoading.set(false);
+        this.isStreaming.set(false);
+        this.streamingContent.set('');
+        this.thinkingContent.set('');
+        this.currentStep.set('');
+    }
 
+    private finalizeStreamingMessage(content: string) {
         // Add the final message
         this.addMessage({
             role: 'assistant',
@@ -547,12 +562,7 @@ export class AiChatComponent implements OnInit, OnDestroy {
             thinkingContent: this.thinkingContent() || undefined
         });
 
-        // Reset streaming state
-        this.isLoading.set(false);
-        this.isStreaming.set(false);
-        this.streamingContent.set('');
-        this.thinkingContent.set('');
-        this.currentStep.set('');
+        this.stopStream();
 
         // Trigger change detection
         this.cdr.markForCheck();
@@ -612,7 +622,6 @@ export class AiChatComponent implements OnInit, OnDestroy {
     copyToClipboard(content: string) {
         navigator.clipboard.writeText(content).then(() => {
             // Could use toast service here if available
-            console.log('Copied to clipboard');
         });
     }
 
@@ -620,24 +629,15 @@ export class AiChatComponent implements OnInit, OnDestroy {
      * Regenerate the AI response by re-sending the previous user message
      */
     regenerateResponse(messageIndex: number) {
-        // Find the previous user message
         const msgs = this.messages();
-        let userMessage = '';
+        let userIndex = messageIndex - 1;
+        while (userIndex >= 0 && msgs[userIndex].role !== 'user') userIndex--;
+        if (userIndex < 0 || this.isLoading() || this.isStreaming()) return;
 
-        for (let i = messageIndex - 1; i >= 0; i--) {
-            if (msgs[i].role === 'user') {
-                userMessage = msgs[i].content;
-                break;
-            }
-        }
-
-        if (userMessage) {
-            // Remove the current assistant response
-            this.messages.update(messages => messages.slice(0, messageIndex));
-            // Set the message and send
-            this.currentMessage.set(userMessage);
-            this.sendMessage();
-        }
+        // sendMessage adds the question again, so remove it together with the answer
+        this.messages.set(msgs.slice(0, userIndex));
+        this.currentMessage.set(msgs[userIndex].content);
+        this.sendMessage();
     }
 
     /**
@@ -657,9 +657,7 @@ export class AiChatComponent implements OnInit, OnDestroy {
     }
 
     ngOnDestroy() {
-        if (this.streamSubscription) {
-            this.streamSubscription.unsubscribe();
-        }
+        this.stopStream();
     }
 }
 
